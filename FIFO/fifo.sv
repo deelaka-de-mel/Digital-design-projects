@@ -4,7 +4,7 @@
 
 module fifo #(
     parameter DATA_WIDTH = 8,
-    parameter DEPTH      = 16
+    parameter DEPTH      = 8
 )(
     input logic clk,
     input logic reset,
@@ -15,8 +15,9 @@ module fifo #(
     output logic full,
     output logic empty
 );
-    logic [$clog(DEPTH)-1:0] wr_ptr;
-    logic [$clog(DEPTH)-1:0] rd_ptr;
+    logic [$clog2(DEPTH)-1:0] wr_ptr;
+    logic [$clog2(DEPTH)-1:0] rd_ptr;
+    logic [$clog2(DEPTH)-1:0] prev_wr_ptr;
     logic [DATA_WIDTH-1:0] memory [DEPTH-1:0];
 
     always_ff @(posedge clk) begin
@@ -30,21 +31,23 @@ module fifo #(
             if (wr_en & !full) begin
                 memory[wr_ptr] <= wr_data;
                 wr_ptr <= wr_ptr +1;
+                prev_wr_ptr <= wr_ptr;
             end
 
+            else if (rd_en & !empty) begin
+            rd_data <= memory[rd_ptr];
+            rd_ptr <= rd_ptr +1;
+            end
 
         end
         
     end
 
-    always_ff @(posedge clk) begin
+    always_comb begin : blockName
+        empty = (wr_ptr == rd_ptr);
+        full = (rd_ptr - prev_wr_ptr == 1)
 
-        if (rd_en & !empty) begin
-            rd_data <= memory[rd_ptr];
-            rd_ptr <= rd_ptr +1;
-        end
     end
-
 
 
 endmodule
