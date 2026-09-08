@@ -11,13 +11,13 @@ module fifo #(
     input logic wr_en,
     input logic [DATA_WIDTH-1:0] wr_data,
     input logic rd_en,
-    output logic [DEPTH-1:0] rd_data,
+    output logic [DATA_WIDTH-1:0] rd_data,
     output logic full,
     output logic empty
 );
-    logic [$clog2(DEPTH)-1:0] wr_ptr;
-    logic [$clog2(DEPTH)-1:0] rd_ptr;
-    logic [$clog2(DEPTH)-1:0] prev_wr_ptr;
+    localparam int N =$clog2(DEPTH) ;
+    logic [$clog2(DEPTH):0] wr_ptr;
+    logic [$clog2(DEPTH):0] rd_ptr;
     logic [DATA_WIDTH-1:0] memory [DEPTH-1:0];
 
     always_ff @(posedge clk) begin
@@ -29,13 +29,13 @@ module fifo #(
         else begin
 
             if (wr_en & !full) begin
-                memory[wr_ptr] <= wr_data;
+                memory[wr_ptr[N-1:0]] <= wr_data;
                 wr_ptr <= wr_ptr +1;
-                prev_wr_ptr <= wr_ptr;
+
             end
 
-            else if (rd_en & !empty) begin
-            rd_data <= memory[rd_ptr];
+            if (rd_en & !empty) begin
+            rd_data <= memory[rd_ptr[N-1:0]];
             rd_ptr <= rd_ptr +1;
             end
 
@@ -43,11 +43,10 @@ module fifo #(
         
     end
 
-    always_comb begin : blockName
+    always_comb begin 
         empty = (wr_ptr == rd_ptr);
-        full = (rd_ptr - prev_wr_ptr == 1)
+        full = (wr_ptr[N-1:0] == rd_ptr[N-1:0]) && (wr_ptr[N] != rd_ptr[N]) ;
 
     end
-
 
 endmodule
